@@ -1,0 +1,932 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta name="x-poe-datastore-behavior" content="local_only"><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>岁华年历 - 智能年历助理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #fff5f0 0%, #ffe8dc 50%, #ffd4c8 100%);
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #c62828 0%, #d32f2f 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .container {
+            padding: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .fortune-card {
+            background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(198, 40, 40, 0.15);
+            border-left: 4px solid #ff6f00;
+        }
+
+        .fortune-card h3 {
+            color: #e65100;
+            margin-bottom: 12px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .fortune-text {
+            color: #5d4037;
+            line-height: 1.8;
+            font-size: 15px;
+            text-align: justify;
+        }
+
+        .fortune-btn {
+            background: linear-gradient(135deg, #ff6f00 0%, #f57c00 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            box-shadow: 0 2px 8px rgba(255, 111, 0, 0.3);
+        }
+
+        .fortune-btn:active {
+            transform: scale(0.98);
+        }
+
+        .month-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .month-nav button {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .month-nav button:active {
+            background: #c62828;
+            transform: scale(0.95);
+        }
+
+        .month-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #c62828;
+        }
+
+        .calendar {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .weekday {
+            text-align: center;
+            color: #ff6f00;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 8px 0;
+        }
+
+        .days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #fff5f0;
+            position: relative;
+            padding: 5px 2px;
+        }
+
+        .day.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .day.today {
+            background: #ffccbc;
+            border: 2px solid #d32f2f;
+        }
+
+        .day.selected {
+            background: #d32f2f;
+            color: white;
+        }
+
+        .day-number {
+            font-weight: bold;
+        }
+
+        .day-lunar {
+            font-size: 10px;
+            color: #ff6f00;
+            margin-top: 2px;
+        }
+
+        .day.selected .day-lunar {
+            color: #ffccbc;
+        }
+
+        .day-festival {
+            font-size: 9px;
+            color: #d32f2f;
+            font-weight: bold;
+        }
+
+        .day.selected .day-festival {
+            color: #fff;
+        }
+
+        .day-dot {
+            width: 4px;
+            height: 4px;
+            background: #2196f3;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 3px;
+        }
+
+        .date-info {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .date-info h3 {
+            color: #c62828;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .info-row {
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .info-label {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 16px;
+            color: #ff6f00;
+            font-weight: bold;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .tag {
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+
+        .tag.suitable {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .tag.avoid {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .schedule-item {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 8px;
+        }
+
+        .schedule-time {
+            color: #1976d2;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .schedule-content {
+            color: #333;
+            font-size: 14px;
+            margin-top: 3px;
+        }
+
+        .chat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+
+        .chat-box h3 {
+            color: #c62828;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .chat-messages {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #fafafa;
+            border-radius: 8px;
+        }
+
+        .chat-empty {
+            text-align: center;
+            color: #999;
+            padding: 30px 0;
+        }
+
+        .chat-empty p {
+            margin-bottom: 10px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message.ai {
+            justify-content: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .message.user .message-bubble {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .message.ai .message-bubble {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .huangli-detail {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            font-size: 12px;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ffccbc;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .chat-input input:focus {
+            border-color: #d32f2f;
+        }
+
+        .chat-input button {
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .chat-input button:active {
+            background: #c62828;
+            transform: scale(0.95);
+        }
+
+        .quick-tips {
+            background: #fff3e0;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #e65100;
+        }
+
+        .quick-tips strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏮 岁华年历</h1>
+        <p>智能年历助理 · 传统与现代的时光交融</p>
+    </div>
+
+    <div class="container">
+        <!-- 今日运势卡片 -->
+        <div class="fortune-card" id="fortuneCard">
+            <h3>🎋 今日运势</h3>
+            <div class="fortune-text" id="fortuneText">
+                点击下方按钮，获取今日运势解说
+            </div>
+            <button class="fortune-btn" onclick="generateFortune()">✨ 获取今日运势</button>
+        </div>
+
+        <!-- 月份导航 -->
+        <div class="month-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+            <div class="month-title" id="monthTitle"></div>
+            <button onclick="changeMonth(1)">›</button>
+        </div>
+
+        <!-- 日历 -->
+        <div class="calendar">
+            <div class="weekdays">
+                <div class="weekday">日</div>
+                <div class="weekday">一</div>
+                <div class="weekday">二</div>
+                <div class="weekday">三</div>
+                <div class="weekday">四</div>
+                <div class="weekday">五</div>
+                <div class="weekday">六</div>
+            </div>
+            <div class="days" id="calendarDays"></div>
+        </div>
+
+        <!-- 选中日期信息 -->
+        <div class="date-info" id="dateInfo">
+            <h3>📅 日期详情</h3>
+            <div id="dateInfoContent"></div>
+        </div>
+
+        <!-- AI助理 -->
+        <div class="chat-box">
+            <h3>📖 岁华助理</h3>
+            <div class="quick-tips">
+                <strong>💡 试试这样问我：</strong>
+                "明天适合搬家吗？" / "帮我记一下后天下午3点开会"
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="chat-empty">
+                    <p>您好！我是岁华 ✨</p>
+                    <p style="font-size: 13px; color: #bbb;">您的智能年历助理</p>
+                </div>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="userInput" placeholder="问问岁华...">
+                <button onclick="sendMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentDate = new Date();
+        let selectedDate = new Date();
+        let schedules = {};
+        let chatHistory = [];
+
+        // 农历和黄历数据
+        const lunarData = {
+            '2025-12-19': { lunar: '十一月十九', festival: '', suitable: ['祭祀', '祈福', '求嗣', '订盟'], avoid: ['嫁娶', '安葬', '开市'] },
+            '2025-12-20': { lunar: '十一月二十', festival: '', suitable: ['嫁娶', '出行', '搬家', '纳财'], avoid: ['开业', '动土', '破土'] },
+            '2025-12-21': { lunar: '十一月廿一', festival: '冬至', suitable: ['祭祀', '祈福', '修造'], avoid: ['嫁娶', '出行'] },
+            '2025-12-22': { lunar: '十一月廿二', festival: '', suitable: ['开业', '交易', '签约', '纳财'], avoid: ['嫁娶', '搬家'] },
+            '2025-12-25': { lunar: '十一月廿五', festival: '圣诞节', suitable: ['开业', '交易', '签约'], avoid: ['嫁娶', '安葬'] },
+            '2025-12-31': { lunar: '腊月初二', festival: '', suitable: ['祭祀', '沐浴', '扫舍'], avoid: ['嫁娶', '动土'] },
+            '2026-01-01': { lunar: '腊月初三', festival: '元旦', suitable: ['祈福', '纳采', '订盟', '开业'], avoid: ['动土', '破土', '安葬'] },
+            '2026-01-28': { lunar: '腊月三十', festival: '除夕', suitable: ['祭祀', '祈福', '沐浴'], avoid: ['嫁娶', '开业'] },
+            '2026-01-29': { lunar: '正月初一', festival: '春节', suitable: ['祭祀', '祈福', '出行', '纳财'], avoid: ['动土', '破土'] },
+            '2026-02-14': { lunar: '正月十七', festival: '情人节', suitable: ['嫁娶', '订盟', '纳采', '出行'], avoid: ['动土', '破土'] },
+            '2026-02-12': { lunar: '正月十五', festival: '元宵节', suitable: ['祭祀', '祈福', '出行', '开业'], avoid: ['嫁娶', '安葬'] },
+        };
+
+        // 国风运势解说家 - 核心算法
+        function generateFortuneComment(dateStr, gregorianDate) {
+            const lunarInfo = lunarData[dateStr] || {
+                lunar: '数据加载中',
+                festival: '',
+                suitable: ['祭祀', '祈福'],
+                avoid: ['动土']
+            };
+
+            const suitable = lunarInfo.suitable;
+            const avoid = lunarInfo.avoid;
+            const festival = lunarInfo.festival;
+            const lunar = lunarInfo.lunar;
+
+            // 运势模板库
+            const templates = {
+                // 节日专属模板
+                '春节': [
+                    `大年初一，万象更新！今日宜${suitable.slice(0, 2).join('、')}，正是辞旧迎新的好时光。${avoid.length > 0 ? `至于${avoid[0]}之类的活儿，不如等过完年再说，今天只管开开心心过大年！` : '张灯结彩迎新春，阖家欢乐庆团圆！'}`,
+                    `正月初一撞大运！黄历说今天适合${suitable[0]}，更适合走亲访友拜大年。${avoid.length > 0 ? `忌${avoid[0]}？没关系，今天咱就该吃吃该喝喝，` : ''}福气满满迎新年！`
+                ],
+                '元宵节': [
+                    `正月十五闹元宵，花灯如昼不夜天！今日${suitable.length > 0 ? `宜${suitable[0]}、${suitable[1] || '赏灯'}` : '诸事皆宜'}，更宜携家人共赏花灯，猜灯谜吃汤圆。${avoid.length > 0 ? `${avoid[0]}的事儿缓一缓，` : ''}良辰美景莫辜负！`,
+                    `元宵佳节，团圆时刻。黄历显示今天适合${suitable[0]}，更适合和心爱的人一起看花灯、吃汤圆。${avoid.length > 0 ? `忌${avoid[0]}，那就专心享受这份团圆吧！` : '月圆人团圆，幸福又美满！'}`
+                ],
+                '情人节': [
+                    `情人节遇上${lunar}，这缘分可不是一般的妙！今日${suitable.includes('嫁娶') || suitable.includes('订盟') ? '宜嫁娶、订盟，正是表白的黄道吉日' : `宜${suitable[0]}，也宜大声说爱`}。${avoid.length > 0 ? `${avoid[0]}的事先放一边，` : ''}今天只谈风月与浪漫！`,
+                    `玫瑰盛开，情话绵绵。黄历说今天${suitable.includes('嫁娶') ? '最适合求婚表白' : `适合${suitable[0]}`}，更适合给心上人一个惊喜。${avoid.length > 0 ? `忌${avoid[0]}？爱情面前，万事皆小事！` : '愿天下有情人终成眷属！'}`
+                ],
+                '冬至': [
+                    `冬至大如年，今日一阳生。黄历显示${suitable.length > 0 ? `宜${suitable[0]}、${suitable[1] || '养生'}` : '诸事宜静'}，更宜围炉煮茶，温补身心。${avoid.length > 0 ? `${avoid[0]}之事不宜，` : ''}不如在家包顿饺子，暖身又暖心。`,
+                    `数九寒天第一日，冬至到来阳气升。今天${suitable.includes('祭祀') ? '适合祭祖敬天' : `宜${suitable[0]}`}，${avoid.includes('出行') ? '不宜远行，那就在家陪陪家人' : '也宜出门走走'}。记得吃饺子哦，不冻耳朵！`
+                ],
+                '圣诞节': [
+                    `叮叮当，圣诞到！今日${lunar}，黄历说${suitable.length > 0 ? `宜${suitable[0]}` : '百无禁忌'}，更宜和朋友聚会狂欢。${avoid.length > 0 ? `${avoid[0]}的事明天再说，` : ''}今晚尽情享受这份节日的快乐吧！`,
+                    `圣诞快乐！虽说这是洋节，但开心最重要。今天${suitable.includes('开业') || suitable.includes('交易') ? '宜开业交易，正适合趁节日促销' : `宜${suitable[0]}`}。${avoid.length > 0 ? `忌${avoid[0]}，那就专心过节吧！` : '祝你圣诞充满惊喜！'}`
+                ],
+                '元旦': [
+                    `新年第一天，万事开好头！今日${suitable.length > 0 ? `宜${suitable.slice(0, 2).join('、')}` : '诸事皆宜'}，正是规划新年、许下愿望的好时机。${avoid.length > 0 ? `至于${avoid[0]}，不急这一天，` : ''}新的一年，加油！`,
+                    `元旦快乐！辞旧迎新之际，黄历显示今天${suitable.includes('祈福') ? '最适合祈福许愿' : `适合${suitable[0]}`}。${avoid.length > 0 ? `忌${avoid[0]}，那就静心思考新年计划吧。` : ''}新年新气象，祝你心想事成！`
+                ],
+                '除夕': [
+                    `除夕夜，守岁时。今日${suitable.length > 0 ? `宜${suitable[0]}、${suitable[1] || '团聚'}` : '宜静待新春'}，更宜阖家团圆，共话一年的收获与期许。${avoid.length > 0 ? `${avoid[0]}之事且慢，` : ''}今晚就该围坐一堂，辞旧迎新！`,
+                    `腊月最后一日，守岁迎新年。黄历说今天${suitable.includes('祭祀') ? '适合祭祖祈福' : `宜${suitable[0]}`}，更适合准备年夜饭。${avoid.length > 0 ? `忌${avoid[0]}，那就专心陪家人吧。` : ''}一年又一年，岁岁都平安！`
+                ]
+            };
+
+            // 通用模板（根据宜忌数量和类型）
+            const generalTemplates = {
+                // 宜多忌少
+                positive: [
+                    `好日子！今天黄历显示宜${suitable.slice(0, 2).join('、')}${suitable.length > 2 ? '等' : ''}，正是大展身手的好时机。${avoid.length > 0 ? `虽忌${avoid[0]}，但不妨碍你把其他事办得漂漂亮亮！` : '诸事顺遂，放手去做吧！'}`,
+                    `${lunar}，运势不错哦！今日适合${suitable[0]}和${suitable[1] || '修身养性'}${avoid.length > 0 ? `，至于${avoid[0]}嘛，改日再说也不迟` : '，把握机会莫犹豫'}。趁着好日子，该干嘛干嘛去！`,
+                    `今天是个吉日！宜${suitable[0]}、${suitable[1] || suitable[0]}，${avoid.length > 0 ? `忌${avoid[0]}。不过话说回来，` : ''}顺应天时做事，事半功倍。加油！`
+                ],
+                // 宜少忌多（高情商化解）
+                negative: [
+                    `今天${lunar}，黄历说忌${avoid.slice(0, 2).join('、')}等事。不过没关系，${suitable.length > 0 ? `正好适合${suitable[0]}` : '正好休养生息'}。有时候放慢脚步，也是一种智慧。${suitable.includes('祭祀') || suitable.includes('祈福') ? '静心祈福，' : ''}泡杯茶，看看书，挺好！`,
+                    `${lunar}诸事宜静。今天${avoid.length > 0 ? `不宜${avoid[0]}、${avoid[1] || '操劳'}` : '适合休息'}，${suitable.length > 0 ? `倒是适合${suitable[0]}` : '那就享受难得的清闲吧'}。人生不是每天都要冲锋陷阵，偶尔停下来充充电也不错！`,
+                    `今日${avoid.length > 0 ? `忌${avoid[0]}等事` : '诸事宜缓'}，${suitable.length > 0 ? `但宜${suitable[0]}` : '不如以静制动'}。有些事急不得，时机未到强求无益。${suitable.includes('沐浴') || suitable.includes('扫舍') ? '收拾收拾房间，整理整理心情，' : ''}等待也是一种修行。`
+                ],
+                // 平衡型
+                balanced: [
+                    `${lunar}，平常日子也有平常的美好。今日宜${suitable[0]}，忌${avoid[0]}。把该做的事做好，该避的雷避开，稳稳当当过一天。生活嘛，就是这样张弛有度！`,
+                    `今天${suitable.length > 0 ? `适合${suitable[0]}` : '无特别吉凶'}，${avoid.length > 0 ? `不适合${avoid[0]}` : ''}。黄历说的也就是个参考，${suitable.includes('祈福') ? '心诚则灵，' : ''}重要的是保持好心态，做好手头的事！`,
+                    `${lunar}，宜忌参半的日子。${suitable.length > 0 ? `宜做${suitable[0]}，` : ''}${avoid.length > 0 ? `忌做${avoid[0]}。` : ''}不过说到底，运势再好也要靠自己努力，运势不济也别气馁。加油干就对了！`
+                ]
+            };
+
+            // 判断使用哪种模板
+            let result = '';
+
+            // 如果有节日，优先使用节日模板
+            if (festival && templates[festival]) {
+                const festivalTemplates = templates[festival];
+                result = festivalTemplates[Math.floor(Math.random() * festivalTemplates.length)];
+            } else {
+                // 根据宜忌比例选择模板
+                const suitableCount = suitable.length;
+                const avoidCount = avoid.length;
+
+                let templateType;
+                if (suitableCount > avoidCount + 1) {
+                    templateType = 'positive';
+                } else if (avoidCount > suitableCount + 1) {
+                    templateType = 'negative';
+                } else {
+                    templateType = 'balanced';
+                }
+
+                const selectedTemplates = generalTemplates[templateType];
+                result = selectedTemplates[Math.floor(Math.random() * selectedTemplates.length)];
+            }
+
+            return result;
+        }
+
+        // 生成今日运势
+        function generateFortune() {
+            const today = new Date();
+            const todayStr = formatDate(today);
+            const fortune = generateFortuneComment(todayStr, today);
+            
+            document.getElementById('fortuneText').textContent = fortune;
+            
+            // 修改按钮文字
+            const btn = document.querySelector('.fortune-btn');
+            btn.textContent = '🔄 换一条运势解说';
+        }
+
+        // 初始化
+        function init() {
+            renderCalendar();
+            renderDateInfo();
+            
+            // 回车发送
+            document.getElementById('userInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+        }
+
+        // 渲染日历
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            document.getElementById('monthTitle').textContent = `${year}年 ${month + 1}月`;
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDayOfWeek = firstDay.getDay();
+            
+            let html = '';
+            
+            // 空白格
+            for (let i = 0; i < startingDayOfWeek; i++) {
+                html += '<div class="day empty"></div>';
+            }
+            
+            // 日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dateStr = formatDate(date);
+                const isToday = isSameDay(date, new Date());
+                const isSelected = isSameDay(date, selectedDate);
+                const lunar = lunarData[dateStr];
+                const hasSchedule = schedules[dateStr] && schedules[dateStr].length > 0;
+                
+                let classes = 'day';
+                if (isToday) classes += ' today';
+                if (isSelected) classes += ' selected';
+                
+                html += `<div class="${classes}" onclick="selectDate(new Date(${year}, ${month}, ${day}))">`;
+                html += `<div class="day-number">${day}</div>`;
+                if (lunar) {
+                    html += `<div class="day-lunar">${lunar.lunar}</div>`;
+                    if (lunar.festival) {
+                        html += `<div class="day-festival">${lunar.festival}</div>`;
+                    }
+                }
+                if (hasSchedule) {
+                    html += '<div class="day-dot"></div>';
+                }
+                html += '</div>';
+            }
+            
+            document.getElementById('calendarDays').innerHTML = html;
+        }
+
+        // 渲染日期信息
+        function renderDateInfo() {
+            const dateStr = formatDate(selectedDate);
+            const lunar = lunarData[dateStr];
+            const daySchedules = schedules[dateStr] || [];
+            
+            let html = '';
+            
+            // 日期标题
+            html += `<div class="info-row">`;
+            html += `<div class="info-label">公历</div>`;
+            html += `<div class="info-value">${selectedDate.getMonth() + 1}月${selectedDate.getDate()}日</div>`;
+            html += `</div>`;
+            
+            // 农历信息
+            if (lunar) {
+                html += `<div class="info-row">`;
+                html += `<div class="info-label">农历</div>`;
+                html += `<div class="info-value">${lunar.lunar}</div>`;
+                if (lunar.festival) {
+                    html += `<div class="tag suitable" style="margin-top: 8px;">${lunar.festival}</div>`;
+                }
+                html += `</div>`;
+                
+                // 宜
+                html += `<div class="info-row">`;
+                html += `<div class="info-label">宜</div>`;
+                html += `<div class="tags">`;
+                lunar.suitable.forEach(item => {
+                    html += `<span class="tag suitable">${item}</span>`;
+                });
+                html += `</div></div>`;
+                
+                // 忌
+                html += `<div class="info-row">`;
+                html += `<div class="info-label">忌</div>`;
+                html += `<div class="tags">`;
+                lunar.avoid.forEach(item => {
+                    html += `<span class="tag avoid">${item}</span>`;
+                });
+                html += `</div></div>`;
+            }
+            
+            // 日程
+            if (daySchedules.length > 0) {
+                html += `<div class="info-row">`;
+                html += `<div class="info-label">📌 今日日程</div>`;
+                daySchedules.forEach(schedule => {
+                    html += `<div class="schedule-item">`;
+                    html += `<div class="schedule-time">${schedule.time.slice(0, 5)}</div>`;
+                    html += `<div class="schedule-content">${schedule.content}</div>`;
+                    html += `</div>`;
+                });
+                html += `</div>`;
+            }
+            
+            document.getElementById('dateInfoContent').innerHTML = html;
+        }
+
+        // AI处理用户输入
+        function processUserInput(input) {
+            const currentDateStr = formatDate(new Date());
+            const selectedDateStr = formatDate(selectedDate);
+            
+            let response = null;
+
+            // 查询黄历
+            if (input.includes('黄历') || input.includes('宜忌') || input.includes('适合') || input.includes('好日子')) {
+                let targetDate = selectedDateStr;
+                
+                if (input.includes('明天')) {
+                    const tomorrow = new Date();
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    targetDate = formatDate(tomorrow);
+                } else if (input.includes('后天')) {
+                    const dayAfter = new Date();
+                    dayAfter.setDate(dayAfter.getDate() + 2);
+                    targetDate = formatDate(dayAfter);
+                } else if (input.includes('今天')) {
+                    targetDate = currentDateStr;
+                }
+
+                response = {
+                    intent: 'query_huangli',
+                    params: {
+                        target_date: targetDate,
+                        user_query: input
+                    },
+                    reply_text: `已为您查询${targetDate}的黄历信息，请看下方的宜忌详情。`
+                };
+
+                const huangliInfo = lunarData[targetDate] || { 
+                    lunar: '数据加载中', 
+                    suitable: ['祭祀', '祈福'], 
+                    avoid: ['嫁娶', '动土'] 
+                };
+                
+                response.huangliData = huangliInfo;
+
+            // 添加日程
+            } else if (input.includes('提醒') || input.includes('日程') || input.includes('记一下') || input.includes('待办')) {
+                const timeMatch = input.match(/(\d+)[点|时](\d*)/);
+                
+                let targetDate = selectedDateStr;
+                let targetTime = '09:00:00';
+                
+                if (input.includes('明天')) {
+                    const tomorrow = new Date();
+                    tomorrow.setDate(tomorrow.getDate() + 1);
+                    targetDate = formatDate(tomorrow);
+                } else if (input.includes('后天')) {
+                    const dayAfter = new Date();
+                    dayAfter.setDate(dayAfter.getDate() + 2);
+                    targetDate = formatDate(dayAfter);
+                } else if (input.includes('今天')) {
+                    targetDate = currentDateStr;
+                }
+                
+                if (timeMatch) {
+                    const hour = timeMatch[1].padStart(2, '0');
+                    const minute = (timeMatch[2] || '00').padStart(2, '0');
+                    targetTime = `${hour}:${minute}:00`;
+                }
+
+                const content = input.replace(/明天|后天|今天|提醒|帮我|记一下|(\d+)[点|时](\d*)/g, '').trim();
+
+                response = {
+                    intent: 'add_schedule',
+                    params: {
+                        target_date: targetDate,
+                        target_time: targetTime,
+                        content: content
+                    },
+                    reply_text: `好的，已为您添加日程：${content}，时间为${targetDate} ${targetTime.slice(0, 5)}`
+                };
+
+                // 添加日程
+                if (!schedules[targetDate]) {
+                    schedules[targetDate] = [];
+                }
+                schedules[targetDate].push({
+                    time: targetTime,
+                    content: content
+                });
+
+            // 文化解读
+            } else {
+                let replyText = '';
+                
+                if (input.includes('端午') || input.includes('雄黄酒')) {
+                    replyText = '古人认为端午时节"五毒"尽出，雄黄酒有杀菌驱虫的功效。喝雄黄酒寓意着驱邪避疫，祈求安康。不过现代科学表明雄黄有微毒，现在更多是用雄黄酒涂在额头或耳后代替饮用哦。';
+                } else if (input.includes('春节') || input.includes('过年')) {
+                    replyText = '春节是中华民族最隆重的传统佳节，象征着辞旧迎新、阖家团圆。贴春联、吃年夜饭、守岁、放鞭炮、拜年等习俗，都蕴含着祈福纳祥、驱邪避凶的美好寓意。';
+                } else if (input.includes('冬至')) {
+                    replyText = '冬至是二十四节气之一，有"冬至大如年"的说法。这一天北半球白昼最短，黑夜最长。民间有"冬至吃饺子"的习俗，寓意着团圆和温暖。';
+                } else if (input.includes('你好') || input.includes('您好')) {
+                    replyText = '您好！我是岁华，您的智能年历助理。您可以向我询问黄历宜忌、添加日程提醒，或是了解传统节日的文化内涵。有什么可以帮您的吗？';
+                } else {
+                    replyText = '感谢您的询问。我可以帮您查询黄历宜忌、管理日程安排，或解答传统文化相关的问题。请问有什么需要帮助的吗？';
+                }
+
+                response = {
+                    intent: 'chat_interpretation',
+                    params: {},
+                    reply_text: replyText
+                };
+            }
+
+            return response;
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const input = document.getElementById('userInput').value.trim();
+            if (!input) return;
+
+            // 添加用户消息
+            chatHistory.push({ type: 'user', text: input });
+            
+            // 处理AI响应
+            const aiResponse = processUserInput(input);
+            chatHistory.push({ type: 'ai', ...aiResponse });
+            
+            // 清空输入
+            document.getElementById('userInput').value = '';
+            
+            // 渲染聊天
+            renderChat();
+            
+            // 如果添加了日程，更新日历和日期信息
+            if (aiResponse.intent === 'add_schedule') {
+                renderCalendar();
+                renderDateInfo();
+            }
+        }
+
+        // 渲染聊天
+        function renderChat() {
+            const container = document.getElementById('chatMessages');
+            
+            if (chatHistory.length === 0) {
+                container.innerHTML = `
+                    <div class="chat-empty">
+                        <p>您好！我是岁华 ✨</p>
+                        <p style="font-size: 13px; color: #bbb;">您的智能年历助理</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            chatHistory.forEach(msg => {
+                html += `<div class="message ${msg.type}">`;
+                html += `<div class="message-bubble">`;
+                html += msg.type === 'user' ? msg.text : msg.reply_text;
+                
+                if (msg.huangliData) {
+                    html += `<div class="huangli-detail">`;
+                    html += `宜: ${msg.huangliData.suitable.join('、')}<br>`;
+                    html += `忌: ${msg.huangliData.avoid.join('、')}`;
+                    html += `</div>`;
+                }
+                
+                html += `</div></div>`;
+            });
+            
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 切换月份
+        function changeMonth(offset) {
+            currentDate.setMonth(currentDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        // 选择日期
+        function selectDate(date) {
+            selectedDate = date;
+            renderCalendar();
+            renderDateInfo();
+        }
+
+        // 工具函数
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function isSameDay(date1, date2) {
+            return formatDate(date1) === formatDate(date2);
+        }
+
+        // 页面加载完成后初始化
+        window.onload = init;
+    </script>
+
+
+</body></html>
